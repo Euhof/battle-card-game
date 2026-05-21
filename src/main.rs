@@ -4,21 +4,12 @@ mod utils;
 mod card;
 mod battle;
 mod items;
+mod loader;
 
 fn main() {
-
-    let nome: String = String::from("MALDOSO");
+    let mut all_enemy: Vec<Card> = crate::loader::load_enemy();
     let mut card: Card = Card::new();
-    let mut enemy: Card = Card {
-        level: 1,
-        name: nome,
-        hp : 104,
-        hp_max : 104,
-        attack : 35,
-        defense : 13,
-        speed : 7
-    };
 
-    battle::round_fight(&mut card, &mut enemy);
+    battle::round_fight(&mut card, &mut all_enemy[3]);
 
 }

@@ -1,5 +1,7 @@
 use crate::card::Card;
 use crate::utils::read_input;
+use crate::items::Item;
+
 use rand::Rng;
 
 pub enum BattleState {
@@ -34,15 +36,15 @@ pub fn round_fight(player: &mut Card, enemy: &mut Card) {
             break;
         }
 
-        if enemy.hp < 1 {
-            println!("Win! {} defeated", enemy.name);
+        if enemy.is_alive() == false{
+            println!("You Win! {} defeated", enemy.name);
             break;
         }
 
         // Enemy turn
         enemy_turn(player, enemy);
 
-        if player.hp < 1 {
+        if player.is_alive() == false{
             println!("Game Over");
             break;
         }
@@ -60,7 +62,24 @@ fn player_turn(player: &mut Card, enemy: &mut Card, action: &BattleState) -> boo
         }   
 
         BattleState::UseItem => {
+            if search_inventory(player){
+                let choice = read_input("Select a item (or 0 to cancel): ");
+                
+                if let Ok(num) = choice.parse::<usize>() {
+                    if num == 0 {
+                        println!("Canceling...");
+                    } else if num > 0 && num <= player.inventory.len() {
+                        let item_selected = player.inventory.remove(num - 1);
+                        item_selected.apply(player);
 
+                    } else {
+                        println!("Invalid item number!");
+                    }
+                } else {
+                    println!("Type a valid number.");
+                    
+                }
+            }
         }
 
         BattleState::Scape => {
@@ -105,4 +124,19 @@ fn try_flee(player: &Card, enemy: &Card) -> bool{
 
     let mut rng = rand::thread_rng();
     rng.r#gen::<f32>() < sucess_chance
+}
+
+fn search_inventory(player: &Card) -> bool {
+    if player.inventory.is_empty() {
+        println!("Inventory is empty!");
+        false
+    }else {
+        println!("----INVENTORY----");
+
+        for (index, item) in player.inventory.iter().enumerate() {
+            println!("[{}] {:?}", index+1, item);
+        }
+
+        true
+    }
 }
