@@ -1,15 +1,25 @@
+use crate::battle::SpecialMovements::{CriticalAttack, DeusExMachina, HealByDamage, Invulnerability};
 use crate::card::Card;
 use crate::utils::read_input;
 use crate::items::Item;
 
 use rand::Rng;
 
+pub enum SpecialMovements {
+    HealByDamage,
+    CriticalAttack,
+    Invulnerability,
+    DeusExMachina
+}
+
 pub enum BattleState {
     Waiting,
     Attack,
     UseItem,
-    Scape
-}
+    Scape,
+    Special(SpecialMovements)
+    
+} 
 
 pub fn round_fight(player: &mut Card, enemy: &mut Card) {
     loop {
@@ -17,12 +27,16 @@ pub fn round_fight(player: &mut Card, enemy: &mut Card) {
         println!("{}: {} HP", player.name, player.hp);
         println!("{}: {} HP", enemy.name, enemy.hp);
 
-        let choice: String = read_input("Choice: [1] Attack [2] UseItem [3] Scape <<<< ");
+        let choice: String = read_input("Choice: [1] Attack [2] UseItem [3] Scape [4] Special <<<< ");
 
         let action: BattleState = match choice.as_str() {
             "1" => BattleState::Attack,
             "2" => BattleState::UseItem,
             "3" => BattleState::Scape,
+            "4" => {
+                    println!("Total of charged Special: {}", player.special_points);
+                    choice_special()
+                }
             _ => {
                 println!("Invalid! You lost your turn.");
                 BattleState::Waiting
@@ -49,6 +63,9 @@ pub fn round_fight(player: &mut Card, enemy: &mut Card) {
             break;
         }
 
+        if player.is_alive() && enemy.is_alive() {
+            player.special_points += 1;
+        }
 
     }
 }
@@ -56,8 +73,8 @@ pub fn round_fight(player: &mut Card, enemy: &mut Card) {
 fn player_turn(player: &mut Card, enemy: &mut Card, action: &BattleState) -> bool{
     match action {
         BattleState::Attack => {
-            let p_damage: u32 = calculate_damage(player.attack, enemy.defense); // Damage attack of player
-            println!("Voce causou {} de dano", p_damage);
+            let p_damage: i32 = calculate_damage(player.attack, enemy.defense); // Damage attack of player
+            println!("You caused {} of damage.", p_damage);
             enemy.take_damage(p_damage);
         }   
 
@@ -89,18 +106,97 @@ fn player_turn(player: &mut Card, enemy: &mut Card, action: &BattleState) -> boo
                 println!("O inimigo impediu sua fuga!");
             }
         }
+
+        BattleState::Special(action) => {
+            if player.special_points == 0 {
+                println!("No special energy.");
+                return false;
+            }
+
+            let multiplier: i32 = player.special_points;
+            println!("You increased {}x", multiplier);
+
+            match action {
+                SpecialMovements::CriticalAttack => {
+                    let base_damage = calculate_damage(player.attack, enemy.defense);
+                    let critital_damage = base_damage * multiplier;
+
+                    println!("Critical attack!");
+                    println!("You caused {} of damage.", critital_damage);
+                    enemy.take_damage(critital_damage);
+                }
+
+                SpecialMovements::HealByDamage => {
+                    let base_damage = calculate_damage(player.attack, enemy.defense);
+                    enemy.take_damage(base_damage);
+
+                    let heal = base_damage * (multiplier / 2);
+                    player.hp = (player.hp + heal).min(player.hp_max);
+                    println!("Dark Drain! Dealt {} damage and healed {} HP!", base_damage, heal);
+                }
+
+                SpecialMovements::DeusExMachina => {
+                    if multiplier < 10 {
+                        println!("The deity ignored you. Needed {} special points", player.special_points);
+                        return false;
+                    }
+
+                    let mut rng = rand::thread_rng();
+                    let lucky = rng.gen_range(0..100);
+
+                    match lucky {
+                        0..20 => {
+                            println!("DEUS EX MACHINA! The enemy has been obliterated from existence.");
+                            enemy.hp = 0;
+                        }
+
+                        20..40 => {
+                            println!("Blessed card. Life has been restored.");
+                            player.hp = player.hp_max;
+                        }
+
+                        _ => {
+                            println!("Nothing ever happens...");
+                        }
+                    }
+                }
+
+                SpecialMovements::Invulnerability => {
+                    player.is_invulnerable = multiplier;
+                }
+            }
+
+            player.special_points = 0; 
+        }
         _ => (),
     }
 
     false
 }
 
+fn choice_special() -> BattleState{
+    let choice: String = read_input("Choice: [0] None [1] HealByDamage [2] CriticalAttack [3] Invulnerability
+                                                    [4] DeusExMachina <<<< ");
+    let action: BattleState = match choice.as_str() {
+        "0" => BattleState::Attack,
+        "1" => BattleState::Special(HealByDamage),
+        "2" => BattleState::Special(CriticalAttack),
+        "3" => BattleState::Special(Invulnerability),
+        "4" => BattleState::Special(DeusExMachina),
+        _ => {
+            println!("Invalid! You lost your turn.");
+            BattleState::Waiting
+        }
+    };
+
+    action
+}
+
 fn enemy_turn(player: &mut Card, enemy: &mut Card) {
     // inteligence based on level
     match enemy.level {
         1 => {
-            let e_damage: u32 = calculate_damage(enemy.attack, player.defense);
-            println!("O inimigo causou {} de dano", e_damage);
+            let e_damage: i32 = calculate_damage(enemy.attack, player.defense);
             player.take_damage(e_damage);
         }
         _ => {
@@ -109,7 +205,7 @@ fn enemy_turn(player: &mut Card, enemy: &mut Card) {
     }
 }
 
-fn calculate_damage(attack: u32, defense: u32) -> u32 {
+fn calculate_damage(attack: i32, defense: i32) -> i32 {
     let power_attack = attack * attack;
     let resistence = attack + defense;
     (power_attack / resistence).max(1)

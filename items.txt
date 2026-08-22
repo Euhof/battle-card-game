@@ -1,0 +1,14 @@
+MagicJuice,87
+MagicJuice,90
+MagicJuice,100
+MagicJuice,101
+Sword,5
+Sword,20
+Sword,8
+Sword,11
+Sword,14
+Shield,20
+Shield,8
+Shield,3
+Shield,5
+Shield,11

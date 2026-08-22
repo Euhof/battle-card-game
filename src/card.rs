@@ -2,14 +2,16 @@ use crate::utils::read_input;
 use crate::items::Item;
 
 pub struct Card {
-    pub level : u32,
+    pub level : i32,
     pub name : String,
-    pub hp : u32,
-    pub hp_max : u32,
-    pub attack : u32,
-    pub defense : u32,
+    pub hp : i32,
+    pub hp_max : i32,
+    pub attack : i32,
+    pub defense : i32,
     pub speed : i32,
-    pub inventory: Vec<Item>
+    pub inventory: Vec<Item>,
+    pub special_points : i32,
+    pub is_invulnerable : i32
 }
 
 impl Card{
@@ -22,13 +24,15 @@ impl Card{
             hp : 104,
             hp_max : 104,
             attack : 30,
-            defense : 6,
+            defense : 13,
             speed : 7,
-            inventory : vec![]
+            inventory : vec![],
+            special_points : 1,
+            is_invulnerable : 0
         }
     }
 
-    pub fn take_damage(&mut self, damage: u32) {
+    pub fn take_damage(&mut self, damage: i32) {
         self.hp = self.hp.saturating_sub(damage);
     }
 
